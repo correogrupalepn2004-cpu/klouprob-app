@@ -884,7 +884,7 @@ Parámetros: {params_str}
             pdf.multi_cell(0,5,conclusion)
             pdf.ln(4)
 
-            # ── FOOTER ──
+# ── FOOTER ──
             pdf.set_fill_color(248,249,250)
             pdf.rect(0,277,210,20,'F')
             pdf.set_draw_color(200,16,46); pdf.set_line_width(0.3)
@@ -893,12 +893,16 @@ Parámetros: {params_str}
             pdf.set_xy(10,281)
             pdf.cell(0,4,"KLOUPROB  |  by KLOUFRENS  |  Escuela Politecnica Nacional  |  Concurso Academico de Simulacion 2026A")
 
-            return bytes(pdf.output())
+            resultado = pdf.output(dest="S")
+            return resultado.encode("latin-1") if isinstance(resultado, str) else bytes(resultado)
 
         if st.button("🖨️ Generar y descargar reporte PDF", use_container_width=True, type="primary"):
+
             with st.spinner("Generando reporte PDF..."):
                 try:
                     pdf_bytes = generate_pdf_report()
+
+
                     fname = f"KLOUPROB_Reporte_{datetime.datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
                     st.download_button(
                         label="📥 Descargar PDF",
