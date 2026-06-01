@@ -323,22 +323,28 @@ with st.sidebar:
     if input_mode == "Manual":
         raw_text = st.text_area("Ingresa tus datos", placeholder="12.3, 14.1, 9.8 ...\no en columna:\n10.2\n11.8", height=140)
         if st.button("📥 Cargar datos", use_container_width=True):
-            nums = [float(x) for x in re.split(r"[\s,;\n\t]+", raw_text.strip()) if x]
+            # MAGIA 1: Convertir comas a puntos decimales
+            clean_text = re.sub(r'(\d),(\d)', r'\1.\2', raw_text)
+            nums = [float(x) for x in re.split(r"[\s,;\n\t]+", clean_text.strip()) if x]
             if len(nums) >= 5:
                 st.session_state["data"] = np.array(nums)
                 st.success(f"✓ {len(nums)} datos cargados")
             else:
                 st.error("Ingresa al menos 5 valores")
+                
     elif input_mode == "Archivo CSV/TXT":
         uploaded = st.file_uploader("Sube tu archivo", type=["csv","txt","dat"])
         if uploaded:
             content = uploaded.read().decode("utf-8", errors="ignore")
+            # MAGIA 2: Si el CSV tiene comas como decimales, las convierte a puntos para no dividir los números
+            content = re.sub(r'(\d),(\d)', r'\1.\2', content)
             nums = [float(x) for x in re.split(r"[\s,;\n\t]+", content) if x and not x.isalpha()]
             if len(nums) >= 5:
                 st.session_state["data"] = np.array(nums)
                 st.success(f"✓ {len(nums)} datos desde {uploaded.name}")
             else:
                 st.error("Sin suficientes datos numéricos")
+                
     else:
         demo_dist = st.selectbox("Distribución demo", ["Normal","Exponencial","Lognormal","Weibull","Gamma","Uniforme","Poisson","Binomial"])
         demo_n    = st.slider("N datos", 50, 2000, 300, 50)
@@ -735,14 +741,14 @@ Parámetros: {params_str}
             pdf.add_page()
 
             # ── HEADER BAND ──
-            pdf.set_fill_color(200, 16, 46)
+            pdf.set_fill_color(248, 249, 250)
             pdf.rect(0, 0, 210, 38, 'F')
             pdf.set_font("Helvetica", "B", 22)
-            pdf.set_text_color(255, 255, 255)
+            pdf.set_text_color(128, 0, 32)
             pdf.set_xy(12, 7)
             pdf.cell(0, 10, "KLOUPROB", ln=True)
             pdf.set_font("Helvetica", "", 9)
-            pdf.set_text_color(255, 200, 200)
+            pdf.set_text_color(108, 117, 125)
             pdf.set_xy(12, 19)
             pdf.cell(0, 5, "by KLOUFRENS  |  Ajuste de Distribuciones de Probabilidad", ln=True)
             pdf.set_xy(12, 26)
@@ -884,7 +890,7 @@ Parámetros: {params_str}
             pdf.multi_cell(0,5,conclusion)
             pdf.ln(4)
 
-# ── FOOTER ──
+            # ── FOOTER ──
             pdf.set_fill_color(248,249,250)
             pdf.rect(0,277,210,20,'F')
             pdf.set_draw_color(200,16,46); pdf.set_line_width(0.3)
@@ -897,12 +903,9 @@ Parámetros: {params_str}
             return resultado.encode("latin-1") if isinstance(resultado, str) else bytes(resultado)
 
         if st.button("🖨️ Generar y descargar reporte PDF", use_container_width=True, type="primary"):
-
             with st.spinner("Generando reporte PDF..."):
                 try:
                     pdf_bytes = generate_pdf_report()
-
-
                     fname = f"KLOUPROB_Reporte_{datetime.datetime.now().strftime('%Y%m%d_%H%M')}.pdf"
                     st.download_button(
                         label="📥 Descargar PDF",
